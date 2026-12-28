@@ -2,15 +2,15 @@
 
 **Recommended pathway:** Track 2 — National Innovation & Venture Building  
 **Working venture:** GIRMAIC AI TECHNOLOGY AND TRADING ONE MEMBER PLC (currently on the establishment process; do not represent as fully incorporated until official registration is complete).  
-**Product:** GIRMAIC CAMS — Customs Administration & Management System  
+**Product:** GIRMAIC CAMS — Modular Case, Administration & Management System (two separate modules: Customs Workflow and Workforce Operations)  
 **Founder:** Girma Haile Bunaro  
 **Base:** Dire Dawa, Ethiopia  
 **Status:** Early-stage prototype; not a deployed or institutionally approved customs system.
 
 ## 1. Executive summary
-GIRMAIC CAMS is a proposed modular digital platform to help customs and trade-related institutions make workflows more traceable, measurable and accessible. The initial product direction is workflow digitisation, document and case tracking, role-based access, audit trails and operational reporting, with English and Amharic support. It is designed for a carefully governed pilot with a willing institutional partner.
+GIRMAIC CAMS is a proposed modular platform with two distinct product modules: (1) Customs Workflow for case, document, approval and status tracking; and (2) Workforce Operations for staff attendance, shift management and operational reporting. The modules will have separate role permissions, data boundaries and deployment configurations, while sharing a secure platform foundation only after that foundation is independently validated. English and Amharic support is planned. The initial delivery will be staged; neither module is approved for live institutional use.
 
-The current repository contains an early software prototype and security-remediation work. It is not yet validated for live customs operations. No partnership, procurement approval, Fayda integration, biometric capability or government endorsement is claimed.
+The current repository is an early workforce attendance / shift-operations prototype with security-remediation work. It does not yet contain a verified customs workflow module. Neither module is validated for live institutional operations. No partnership, procurement approval, Fayda integration, biometric capability or government endorsement is claimed.
 
 ## 2. Problem hypothesis
 Customs and trade workflows can involve multiple hand-offs, documents, approvals and status updates. Where records are fragmented or manual, users may face slow status visibility, repeated data entry, weak traceability and difficulty producing consistent operational reports.
@@ -18,8 +18,17 @@ Customs and trade workflows can involve multiple hand-offs, documents, approvals
 **Evidence required before final submission:** interview notes from customs officers, brokers, importers/exporters and logistics providers; baseline workflow map; observed processing times; error/rework frequency; and written permission for any institutional data collection. Do not present this hypothesis as a proven national statistic.
 
 ## 3. Proposed solution
-A configurable workflow and accountability layer with:
-- case and document status tracking;
+A modular workflow and accountability platform, delivered in controlled stages:
+
+**Module A — Customs Workflow (new module to design and build):**
+- customs case and document status tracking;
+- approval routing and status history;
+
+**Module B — Workforce Operations (current prototype direction):**
+- staff check-in/check-out and shift records;
+- workforce exception and operational reporting;
+
+**Shared platform capabilities (not yet production complete):**
 - role-based permissions and least-privilege access;
 - tamper-evident audit events with verifiable signatures;
 - dashboards and exportable operational reports;
@@ -29,7 +38,7 @@ A configurable workflow and accountability layer with:
 The first pilot should avoid sensitive biometric processing and avoid storing unnecessary personal data.
 
 ## 4. Target users and customers
-Initial discovery segments: customs offices, trade facilitation teams, licensed customs brokers, importers/exporters and logistics operators. The first paying customer and procurement route are not yet validated.
+Initial discovery segments are separate by module: customs offices, trade facilitation teams, licensed customs brokers, importers/exporters and logistics operators for Customs Workflow; and authorized workforce/operations teams for Workforce Operations. The first paying customer and procurement route are not yet validated. The first paying customer and procurement route are not yet validated.
 
 ## 5. Value proposition
 For operational teams: clearer case status, accountable hand-offs and faster reporting.  
@@ -101,7 +110,7 @@ Track only measured indicators: median task completion time, percentage of cases
 - **Founder capacity:** confirm ability to meet immersion, weekly and pilot commitments before applying.
 
 ## 15. Current evidence and honest status
-Evidence currently available: source-code repositories and an early prototype. Not yet evidenced: paying customers, formal pilot partner, measured operational improvements, completed penetration test, independent security certification, live Fayda connection, production deployment or government endorsement.
+Evidence currently available: source-code repositories and an early workforce operations prototype. A separate customs workflow module remains to be designed and implemented. Not yet evidenced: paying customers, formal pilot partner, measured operational improvements, completed penetration test, independent security certification, live Fayda connection, production deployment or government endorsement.
 
 ## 16. Immediate founder actions before submission
 - Confirm legal entity status and use the exact legal name from official documents.
