@@ -10,6 +10,12 @@ import type { AuditLogBlock, VerificationResult } from '../types/cams';
  */
 
 const textEncoder = new TextEncoder();
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(copy).set(bytes);
+  return copy;
+}
 const textDecoder = new TextDecoder();
 
 export function bytesToHex(bytes: Uint8Array): string {
@@ -342,7 +348,7 @@ export async function verifyAuditChain(blocks: AuditLogBlock[]): Promise<Verific
             : (() => { throw new Error('Unsupported signature algorithm'); })();
       const publicKey = await crypto.subtle.importKey(
         'spki',
-        base64ToBytes(block.nodePublicKeySpkiBase64),
+        toArrayBuffer(base64ToBytes(block.nodePublicKeySpkiBase64)),
         algorithm,
         true,
         ['verify']
@@ -354,7 +360,7 @@ export async function verifyAuditChain(blocks: AuditLogBlock[]): Promise<Verific
       const signatureValid = await crypto.subtle.verify(
         verifyAlgorithm,
         publicKey,
-        base64ToBytes(block.nodeSignature),
+        toArrayBuffer(base64ToBytes(block.nodeSignature)),
         textEncoder.encode(block.currentHash)
       );
       if (!signatureValid) return fail();
