@@ -1,0 +1,6 @@
+{
+  "name": "GIRMAIC CAMS",
+  "description": "AI-powered Zero-Trust digital employee monitoring MVP for Ethiopian Airlines Group with Zero-PII vector hashing, offline P2P mesh sync, Fayda ID & Passport workflows, immutable SHA-256 audit logging, and bilingual English/Amharic operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

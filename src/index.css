@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-sans: "Public Sans", "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #F6F7F5;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #EFF1ED;
+  --color-border-hairline: #E0E4DD;
+  --color-ink-primary: #111C18;
+  --color-ink-secondary: #415049;
+  --color-ink-muted: #65736C;
+
+  --color-habesha-green: #0E5A36;
+  --color-habesha-green-dark: #0A4328;
+  --color-habesha-green-soft: #EBF4EE;
+  --color-habesha-gold: #B08416;
+  --color-habesha-gold-soft: #FBF4E2;
+  --color-habesha-crimson: #B42318;
+  --color-habesha-crimson-soft: #FDF2F1;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-canvas);
+  color: var(--color-ink-primary);
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Habesha tibeb-inspired woven edge bar (2px operational accent) */
+.tibeb-rule {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #0E5A36 0%,
+    #0E5A36 62%,
+    #B08416 62%,
+    #B08416 84%,
+    #B42318 84%,
+    #B42318 100%
+  );
+}
+
+/* Refined minimalist range slider */
+input[type="range"].cams-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #D6DCD2;
+  outline: none;
+}
+
+input[type="range"].cams-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0E5A36;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(17, 28, 24, 0.25);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].cams-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].cams-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0E5A36;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(17, 28, 24, 0.25);
+  cursor: pointer;
+}
+
+/* Focus visibility */
+:focus-visible {
+  outline: 2px solid #0E5A36;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
