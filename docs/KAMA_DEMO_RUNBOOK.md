@@ -1,15 +1,15 @@
 # GIRMAIC CAMS — KAMA Demo Runbook
 
 ## Purpose
-Demonstrate a proposed customs workflow and accountability concept using synthetic data. This is a competition prototype, not an operational customs platform.
+Demonstrate the current workforce operations prototype and explain the separately planned Customs Workflow module. This is an early-stage competition prototype, not an operational platform.
 
 ## Mandatory opening statement
 "This is an early-stage GIRMAIC CAMS prototype. All records shown are synthetic. It is not connected to customs production systems, Fayda, biometrics, government databases or live agency networks. No institutional endorsement is implied."
 
 ## Suggested 5-minute walkthrough
 1. **Problem (45 sec):** explain the workflow visibility and accountability problem as a hypothesis being validated.
-2. **Case workflow (90 sec):** create/open a synthetic case, show document checklist and status progression.
-3. **Auditability (60 sec):** show audit event sequence and explain what signature verification does and does not establish.
+2. **Workforce prototype (90 sec):** show the existing synthetic workforce dashboard and check-in flow, explicitly explaining that attendance verification is simulated. Do not claim a customs workflow is implemented.
+3. **Customs module roadmap (60 sec):** show the proposed case/document/approval workflow design as a roadmap only, not a working feature. Explain audit-chain limitations.
 4. **Dashboard/report (60 sec):** show operational summaries generated from synthetic records.
 5. **Roadmap and ask (45 sec):** request KAMA mentorship, customer discovery access and a supervised pilot sponsor.
 
