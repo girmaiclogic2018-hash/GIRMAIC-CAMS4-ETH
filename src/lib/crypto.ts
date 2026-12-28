@@ -246,7 +246,7 @@ export async function getOrCreateNodeKeyPair(nodeId: string): Promise<ActiveNode
 export async function signWithNodeKey(
   nodeId: string,
   canonicalMessage: string
-): Promise<{ signatureHex: string; algorithm: string; publicKeyFingerprint: string }> {
+): Promise<{ signatureHex: string; algorithm: string; publicKeyFingerprint: string; publicKeySpkiBase64: string }> {
   const kp = await getOrCreateNodeKeyPair(nodeId);
   const data = textEncoder.encode(canonicalMessage);
   const sigBuffer =
