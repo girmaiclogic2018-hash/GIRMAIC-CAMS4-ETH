@@ -67,6 +67,18 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+// Production safety gate: this prototype has no authenticated session provider yet.
+// Do not expose AI endpoints to the public internet until a verified server-side
+// identity middleware and role/tenant authorization layer are integrated.
+if (isProduction) {
+  app.use('/api/ai', (_req, res) => {
+    res.status(503).json({
+      error: 'AI endpoints are disabled in production until server-side authentication and authorization are configured.',
+      code: 'AUTHENTICATION_NOT_CONFIGURED',
+    });
+  });
+}
+
 // 1. Attendance Exception Triage
 app.post('/api/ai/triage', async (req, res) => {
   try {
