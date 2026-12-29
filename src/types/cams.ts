@@ -137,6 +137,8 @@ export interface AuditLogBlock {
   currentHash: string;
   nodeSignature: string;
   signatureAlgorithm: string;
+  /** DER/SPKI public key used to verify the node signature; never a private key. */
+  nodePublicKeySpkiBase64?: string;
   tampered?: boolean;
 }
 

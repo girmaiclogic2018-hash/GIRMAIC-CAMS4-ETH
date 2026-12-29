@@ -10,10 +10,27 @@ import type { AuditLogBlock, VerificationResult } from '../types/cams';
  */
 
 const textEncoder = new TextEncoder();
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(copy).set(bytes);
+  return copy;
+}
 const textDecoder = new TextDecoder();
 
 export function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function hexToBytes(hex: string): Uint8Array {
+  if (hex.length % 2 !== 0 || !/^[0-9a-f]*$/i.test(hex)) {
+    throw new Error('Invalid hexadecimal input.');
+  }
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
@@ -47,49 +64,62 @@ export async function sha256Hex(input: string | Uint8Array): Promise<string> {
 }
 
 /**
- * Generates an ephemeral in-memory AES-256-GCM key for the demo local encrypted vault,
- * persisting only the raw exported JWK in localStorage under a separate key slot
- * (representing a hardware-backed Android Keystore / iOS Secure Enclave key handle).
+ * Demo vault key storage. The AES key is non-extractable and stored as a
+ * CryptoKey in IndexedDB. This is NOT a hardware-backed keystore and does
+ * not protect against XSS or a compromised browser profile. Production
+ * deployments must use a managed device keystore/KMS and server-side policy.
  */
-const VAULT_KEY_STORAGE = 'girmaic_cams_enclave_key_v1';
-
+const VAULT_DB_NAME = 'girmaic_cams_key_store_v2';
+const VAULT_DB_VERSION = 1;
+const VAULT_KEY_ID = 'vault-aes-gcm-v2';
 let cachedVaultKey: CryptoKey | null = null;
+
+function openVaultKeyDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(VAULT_DB_NAME, VAULT_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('keys')) db.createObjectStore('keys');
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Unable to open secure key store.'));
+    request.onblocked = () => reject(new Error('Key store upgrade is blocked by another tab.'));
+  });
+}
 
 export async function getOrCreateVaultKey(): Promise<CryptoKey> {
   if (cachedVaultKey) return cachedVaultKey;
-
-  try {
-    const stored = localStorage.getItem(VAULT_KEY_STORAGE);
-    if (stored) {
-      const jwk = JSON.parse(stored) as JsonWebKey;
-      cachedVaultKey = await crypto.subtle.importKey(
-        'jwk',
-        jwk,
-        { name: 'AES-GCM', length: 256 },
-        true,
-        ['encrypt', 'decrypt']
-      );
-      return cachedVaultKey;
-    }
-  } catch {
-    // Regenerate if storage was cleared or corrupted
+  if (!globalThis.crypto?.subtle || typeof indexedDB === 'undefined') {
+    throw new Error('Secure browser key storage is unavailable. Vault operations are disabled.');
   }
 
-  const key = await crypto.subtle.generateKey(
+  const db = await openVaultKeyDb();
+  const candidate = await crypto.subtle.generateKey(
     { name: 'AES-GCM', length: 256 },
-    true,
+    false,
     ['encrypt', 'decrypt']
   );
 
-  try {
-    const exported = await crypto.subtle.exportKey('jwk', key);
-    localStorage.setItem(VAULT_KEY_STORAGE, JSON.stringify(exported));
-  } catch {
-    // Keep in memory if localStorage quota fails
-  }
-
-  cachedVaultKey = key;
-  return key;
+  const selected = await new Promise<CryptoKey>((resolve, reject) => {
+    const tx = db.transaction('keys', 'readwrite');
+    const store = tx.objectStore('keys');
+    let chosen: CryptoKey = candidate;
+    const request = store.get(VAULT_KEY_ID);
+    request.onsuccess = () => {
+      if (request.result instanceof CryptoKey) {
+        chosen = request.result;
+      } else {
+        store.put(candidate, VAULT_KEY_ID);
+      }
+    };
+    request.onerror = () => tx.abort();
+    tx.oncomplete = () => resolve(chosen);
+    tx.onerror = () => reject(tx.error ?? new Error('Unable to persist vault key.'));
+    tx.onabort = () => reject(tx.error ?? new Error('Vault key transaction aborted.'));
+  });
+  db.close();
+  cachedVaultKey = selected;
+  return selected;
 }
 
 export async function encryptVaultPayload(payload: unknown): Promise<{
@@ -159,11 +189,9 @@ export async function deriveZeroPIIVectorHash(
 
   const docSalt = await sha256Hex(`${method}:${docReference.trim().toUpperCase()}:${badgeId}`);
   const vaultKey = await getOrCreateVaultKey();
-  const iv = textEncoder.encode(docSalt.slice(0, 12));
-  const ivBuf = new Uint8Array(12);
-  ivBuf.set(iv.slice(0, 12));
-
-  // Derive deterministic-salt AES-256-GCM vector envelope digest
+  // AES-GCM requires a fresh, unpredictable 96-bit nonce for every encryption.
+  // Never derive a nonce from a document identifier or other repeatable input.
+  const ivBuf = crypto.getRandomValues(new Uint8Array(12));
   const encryptedVector = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: ivBuf },
     vaultKey,
@@ -235,7 +263,7 @@ export async function getOrCreateNodeKeyPair(nodeId: string): Promise<ActiveNode
 export async function signWithNodeKey(
   nodeId: string,
   canonicalMessage: string
-): Promise<{ signatureHex: string; algorithm: string; publicKeyFingerprint: string }> {
+): Promise<{ signatureHex: string; algorithm: string; publicKeyFingerprint: string; publicKeySpkiBase64: string }> {
   const kp = await getOrCreateNodeKeyPair(nodeId);
   const data = textEncoder.encode(canonicalMessage);
   const sigBuffer =
@@ -247,10 +275,13 @@ export async function signWithNodeKey(
           data
         );
 
+  const publicKeySpki = await crypto.subtle.exportKey('spki', kp.publicKey);
   return {
-    signatureHex: bytesToHex(new Uint8Array(sigBuffer)).slice(0, 64),
+    // Preserve the complete signature. Truncating Ed25519 signatures makes them unverifiable.
+    signatureHex: bytesToHex(new Uint8Array(sigBuffer)),
     algorithm: kp.algorithm,
     publicKeyFingerprint: kp.publicKeyFingerprint,
+    publicKeySpkiBase64: bytesToBase64(new Uint8Array(publicKeySpki)),
   };
 }
 
@@ -284,49 +315,72 @@ export async function buildSignedAuditBlock(
     currentHash,
     nodeSignature: sig.signatureHex,
     signatureAlgorithm: sig.algorithm,
+    nodePublicKeySpkiBase64: sig.publicKeySpkiBase64,
   };
 }
 
 export async function verifyAuditChain(blocks: AuditLogBlock[]): Promise<VerificationResult> {
   const sorted = [...blocks].sort((a, b) => a.index - b.index);
   let expectedPrev = '0'.repeat(64);
+  let expectedIndex = 0;
 
   for (const block of sorted) {
-    if (block.prevHash !== expectedPrev) {
-      return {
-        valid: false,
-        checkedBlocks: sorted.length,
-        brokenIndex: block.index,
-        verifiedAtIso: new Date().toISOString(),
-      };
-    }
+    const fail = (): VerificationResult => ({
+      valid: false,
+      checkedBlocks: sorted.length,
+      brokenIndex: block.index,
+      verifiedAtIso: new Date().toISOString(),
+    });
 
-    const recomputed = await sha256Hex(
-      canonicalBlockString({
-        index: block.index,
-        blockId: block.blockId,
-        timestampIso: block.timestampIso,
-        eventType: block.eventType,
-        actorNodeId: block.actorNodeId,
-        summary: block.summary,
-        badgeId: block.badgeId,
-        vectorHashPrefix: block.vectorHashPrefix,
-        verificationMethod: block.verificationMethod,
-        complianceRef: block.complianceRef,
-        prevHash: block.prevHash,
-      })
-    );
+    if (block.index !== expectedIndex || block.prevHash !== expectedPrev) return fail();
 
-    if (recomputed !== block.currentHash) {
-      return {
-        valid: false,
-        checkedBlocks: sorted.length,
-        brokenIndex: block.index,
-        verifiedAtIso: new Date().toISOString(),
-      };
+    const recomputed = await sha256Hex(canonicalBlockString({
+      index: block.index,
+      blockId: block.blockId,
+      timestampIso: block.timestampIso,
+      eventType: block.eventType,
+      actorNodeId: block.actorNodeId,
+      summary: block.summary,
+      badgeId: block.badgeId,
+      vectorHashPrefix: block.vectorHashPrefix,
+      verificationMethod: block.verificationMethod,
+      complianceRef: block.complianceRef,
+      prevHash: block.prevHash,
+    }));
+
+    if (recomputed !== block.currentHash || !block.nodePublicKeySpkiBase64 || !block.nodeSignature) return fail();
+
+    try {
+      const algorithm: AlgorithmIdentifier =
+        block.signatureAlgorithm === 'Ed25519'
+          ? ({ name: 'Ed25519' } as AlgorithmIdentifier)
+          : block.signatureAlgorithm === 'ECDSA-P256'
+            ? ({ name: 'ECDSA', namedCurve: 'P-256' } as EcKeyImportParams)
+            : (() => { throw new Error('Unsupported signature algorithm'); })();
+      const publicKey = await crypto.subtle.importKey(
+        'spki',
+        toArrayBuffer(base64ToBytes(block.nodePublicKeySpkiBase64)),
+        algorithm,
+        true,
+        ['verify']
+      );
+      const verifyAlgorithm: AlgorithmIdentifier =
+        block.signatureAlgorithm === 'Ed25519'
+          ? ({ name: 'Ed25519' } as AlgorithmIdentifier)
+          : ({ name: 'ECDSA', hash: 'SHA-256' } as EcdsaParams);
+      const signatureValid = await crypto.subtle.verify(
+        verifyAlgorithm,
+        publicKey,
+        toArrayBuffer(hexToBytes(block.nodeSignature)),
+        textEncoder.encode(block.currentHash)
+      );
+      if (!signatureValid) return fail();
+    } catch {
+      return fail();
     }
 
     expectedPrev = block.currentHash;
+    expectedIndex += 1;
   }
 
   return {
