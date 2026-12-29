@@ -100,6 +100,27 @@ create table if not exists public.workforce_checkins (
 create index if not exists workforce_checkins_tenant_time_idx
   on public.workforce_checkins(tenant_id, occurred_at desc);
 
+-- A check-in may only reference a shift belonging to the same tenant.
+create or replace function public.enforce_checkin_shift_tenant()
+returns trigger language plpgsql
+set search_path = public
+as $
+begin
+  if new.shift_id is not null and not exists (
+    select 1 from public.workforce_shifts s
+    where s.id = new.shift_id and s.tenant_id = new.tenant_id
+  ) then
+    raise exception 'Shift does not belong to the check-in tenant';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists workforce_checkins_shift_tenant on public.workforce_checkins;
+create trigger workforce_checkins_shift_tenant
+before insert or update of tenant_id, shift_id on public.workforce_checkins
+for each row execute function public.enforce_checkin_shift_tenant();
+
 create table if not exists public.audit_events (
   id bigint generated always as identity primary key,
   tenant_id uuid not null references public.tenants(id) on delete restrict,
@@ -223,9 +244,16 @@ for insert to authenticated with check (
 
 create policy "tenant members can read audit events" on public.audit_events
 for select to authenticated using (public.is_tenant_member(tenant_id));
-create policy "tenant members can append audit events" on public.audit_events
+create policy "module roles can append audit events" on public.audit_events
 for insert to authenticated with check (
-  actor_user_id = auth.uid() and public.is_tenant_member(tenant_id)
+  actor_user_id = auth.uid() and (
+    (module = 'customs' and public.has_tenant_role(tenant_id,
+      array['tenant_admin','customs_supervisor','customs_officer'])) or
+    (module = 'workforce' and public.has_tenant_role(tenant_id,
+      array['tenant_admin','workforce_supervisor','workforce_officer'])) or
+    (module = 'platform' and public.has_tenant_role(tenant_id,
+      array['tenant_admin']))
+  )
 );
 
 -- Prevent authenticated clients from changing or deleting audit history.
