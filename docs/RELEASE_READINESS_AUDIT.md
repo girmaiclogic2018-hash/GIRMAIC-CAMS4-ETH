@@ -29,6 +29,12 @@ This confirms those automated checks passed on that exact development commit. It
 
 ## Changes on the remediation branch
 
+- Added baseline response headers (`nosniff`, frame denial, restrictive permissions policy, no-referrer, and no-store) and disabled Express `X-Powered-By`.
+- Removed the health endpoint's disclosure of whether the Gemini API key is configured.
+- Changed non-production binding to loopback (`127.0.0.1`) rather than all network interfaces.
+- Removed unsupported institutional customer/airport affiliation and unverified legal/compliance claims from AI system instructions.
+- Changed generic AI failure responses so provider error details are not returned to clients.
+
 - Replaced the exportable localStorage AES key with a non-extractable browser CryptoKey in IndexedDB (not hardware-backed and not XSS-resistant).
 - Changed AES-GCM encryption to use a fresh random 96-bit IV.
 - Added signature verification and sequence/hash-chain checks to the local audit-chain verifier.
