@@ -44,9 +44,10 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
       message: 'Gemini API quota reached. Please wait briefly or select a higher-quota key in Settings > Secrets.',
     };
   }
+  // Never return provider messages, request metadata, or configuration details to clients.
   return {
-    status: 500,
-    message: `Gemini AI request failed: ${raw.slice(0, 220)}`,
+    status: 502,
+    message: 'The AI service could not complete the request. Please try again later.',
   };
 }
 
@@ -56,15 +57,21 @@ function asCleanText(value: unknown, maxLen = 400): string {
 }
 
 const app = express();
+// Baseline browser/API hardening. A hosting proxy should add its own TLS and network controls.
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.json({ limit: '1mb' }));
 
 // Simple health probe
 app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
-    service: 'girmaic-cams-api',
-    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
-  });
+  res.json({ ok: true, service: 'girmaic-cams-api' });
 });
 
 // Production safety gate: this prototype has no authenticated session provider yet.
@@ -107,14 +114,14 @@ app.post('/api/ai/triage', async (req, res) => {
     const outputLangInstruction =
       language === 'am'
         ? 'Write all human-readable narrative fields (executiveNote, rootCause, recommendedAction, complianceNote) in clear, professional Amharic (አማርኛ). Keep exceptionId and enum values in English.'
-        : 'Write all human-readable narrative fields in crisp, operational English suitable for aviation hub shift leads.';
+        : 'Write all human-readable narrative fields in clear operational English for a workforce demonstration.';
 
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction: [
-        'You are the GIRMAIC CAMS operations analyst for Ethiopian Airlines Group at Addis Ababa Bole Hub.',
-        'Enforce Zero-PII framing: refer to staff strictly by pseudonymous badge IDs and never invent names or biometric media.',
-        'Ground compliance notes in ISO 27001 and Ethiopia Personal Data Protection Proclamation 1321/2024.',
+        'You are an assistant for a GIRMAIC CAMS workforce-operations demonstration using user-supplied sample data.',
+        'Do not imply affiliation with any airline, airport, government body, or institution. Do not invent employee identities or claim that identity or biometric checks occurred.',
+        'Do not provide legal or compliance certification. State when legal, privacy, or security review is required.',
         outputLangInstruction,
       ].join(' '),
       input: JSON.stringify({
@@ -194,14 +201,14 @@ app.post('/api/ai/reconcile', async (req, res) => {
     const outputLangInstruction =
       language === 'am'
         ? 'Write summary, varianceNote, action, and meshClearanceForecast in clear, executive Amharic (አማርኛ).'
-        : 'Write concise, quantitative aviation operations English referencing actual numbers from the payload.';
+        : 'Write concise operational English referencing only values supplied in the payload. Do not imply aviation or institutional deployment.';
 
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction: [
-        'You are the shift reconciliation planner for GIRMAIC CAMS at Ethiopian Airlines Group.',
-        'Evaluate headcount variance, on-time arrival ratios, and offline BLE/Wi-Fi Direct mesh sync backlog.',
-        'Never invent PII or unprovided employee names.',
+        'You are a shift reconciliation assistant for a GIRMAIC CAMS workforce-operations demonstration using user-supplied sample data.',
+        'Evaluate only the numeric and textual values supplied. Do not claim that BLE, Wi-Fi Direct, or live synchronization occurred.',
+        'Do not imply affiliation with any airline, airport, government body, or institution. Never invent employee identities.',
         outputLangInstruction,
       ].join(' '),
       input: JSON.stringify({
@@ -283,26 +290,24 @@ app.post('/api/ai/executive-summary', async (req, res) => {
     const outputLangInstruction =
       language === 'am'
         ? 'Write headline, summaryParagraphs, keyPriorities, and compliancePosture in natural, executive Amharic (አማርኛ).'
-        : 'Write crisp, board-ready English suitable for an Ethiopian Airlines Group VP of Operations.';
+        : 'Write clear professional English for a general operations audience. Do not imply an institutional customer or deployment.';
 
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
       system_instruction: [
-        'You are generating an executive briefing for Ethiopian Airlines Group leadership regarding the GIRMAIC CAMS Zero-Trust Digital Employee Monitoring system.',
-        'Highlight the Zero-Hardware CapEx posture, Zero-PII storage invariant (0 bytes raw biometric media), offline BLE/Wi-Fi Direct continuity, and ISO 27001 / Ethiopia Proclamation 1321/2024 compliance.',
+        'You are generating an executive briefing for a GIRMAIC CAMS workforce-operations demonstration using only the supplied sample metrics.',
+        'Do not claim zero biometric data, verified privacy compliance, zero-trust certification, hardware savings, or live offline networking unless independently established by evidence supplied in the request. Do not imply institutional deployment or endorsement.',
         outputLangInstruction,
       ].join(' '),
       input: JSON.stringify({
         modeledHeadcount: headcount,
         attendanceRatePct,
-        rawBiometricMediaBytesStored: 0,
-        meshPacketsQueued: meshQueued,
+            meshPacketsQueued: meshQueued,
         unresolvedConflicts: conflictCount,
         auditChainValid: chainValid,
         auditBlockCount: auditBlocks,
         unresolvedExceptions,
-        estimatedHardwareCapexAvoidedUsd: annualSavingsUsd,
-      }),
+          }),
       generation_config: { thinking_level: 'low' },
       store: false,
       response_format: {
@@ -362,8 +367,9 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GIRMAIC CAMS server listening on http://localhost:${PORT}`);
+  const host = isProduction ? '0.0.0.0' : '127.0.0.1';
+  app.listen(PORT, host, () => {
+    console.log(`GIRMAIC CAMS server listening on ${host}:${PORT}`);
   });
 }
 
