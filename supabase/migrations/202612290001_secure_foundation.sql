@@ -180,11 +180,16 @@ create policy "workforce roles can read shifts" on public.workforce_shifts
 for select to authenticated using (
   public.has_tenant_role(tenant_id, array['tenant_admin','workforce_supervisor','workforce_officer','workforce_read_only','auditor'])
 );
-create policy "workforce supervisors can manage shifts" on public.workforce_shifts
-for all to authenticated using (
+create policy "workforce supervisors can create shifts" on public.workforce_shifts
+for insert to authenticated with check (
+  created_by = auth.uid() and
+  public.has_tenant_role(tenant_id, array['tenant_admin','workforce_supervisor'])
+);
+create policy "workforce supervisors can update shifts" on public.workforce_shifts
+for update to authenticated using (
   public.has_tenant_role(tenant_id, array['tenant_admin','workforce_supervisor'])
 ) with check (
-  created_by = auth.uid() and public.has_tenant_role(tenant_id, array['tenant_admin','workforce_supervisor'])
+  public.has_tenant_role(tenant_id, array['tenant_admin','workforce_supervisor'])
 );
 create policy "workforce roles can read checkins" on public.workforce_checkins
 for select to authenticated using (
