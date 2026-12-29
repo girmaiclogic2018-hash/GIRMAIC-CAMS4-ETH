@@ -118,12 +118,12 @@ create index if not exists audit_events_tenant_time_idx
 -- updated_at is maintained by the database, not trusted to clients.
 create or replace function public.set_updated_at()
 returns trigger language plpgsql set search_path = public
-as $ begin new.updated_at = now(); return new; end; $;
+as $$ begin new.updated_at = now(); return new; end; $$;
 
 -- Tenant ownership and original creator are immutable after record creation.
 create or replace function public.prevent_tenant_or_creator_change()
 returns trigger language plpgsql set search_path = public
-as $
+as $$
 begin
   if new.tenant_id is distinct from old.tenant_id
      or new.created_by is distinct from old.created_by then
@@ -131,7 +131,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists customs_cases_immutable_owner on public.customs_cases;
 create trigger customs_cases_immutable_owner before update on public.customs_cases
