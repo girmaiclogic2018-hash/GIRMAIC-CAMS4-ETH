@@ -43,6 +43,14 @@ This confirms those automated checks passed on that exact development commit. It
 - Corrected the declared esbuild version for the Vite 8 peer dependency and fixed the signing function's TypeScript return type.
 - Corrected audit signature decoding to match the stored hexadecimal signature representation.
 
+## Supabase foundation added on the remediation branch
+
+A first versioned Supabase migration and setup guide have now been added:
+- `supabase/migrations/202612290001_secure_foundation.sql`
+- `docs/SUPABASE_FOUNDATION_SETUP.md`
+
+The migration defines tenant membership, separate Customs and Workforce tables, role-aware row-level security, user profile provisioning, and append-only audit-event permissions for ordinary authenticated clients. Tenant creation and membership assignment are intentionally reserved for a trusted provisioning workflow. The migration has been source-reviewed but has **not** been applied to a Supabase project or executed against a live PostgreSQL instance. The application does not yet use Supabase Auth or the database; server-side token verification, API authorization, client integration, and integration tests remain outstanding.
+
 ## Release blockers
 
 1. Confirm and enforce the product boundary: Customs Workflow and Workforce Operations must be distinct modules with separate schemas, permissions, audit events, retention rules and acceptance tests.
